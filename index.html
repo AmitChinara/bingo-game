@@ -2,65 +2,75 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport"
-          content="width=device-width,
-                   initial-scale=1.0,
-                   maximum-scale=1.0,
-                   user-scalable=no">
-
+          content="width=device-width, initial-scale=1.0,
+                   maximum-scale=1.0, user-scalable=no">
     <title>Bingo</title>
-
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/multiplayer.css">
 </head>
-
 <body>
-
 <div class="app">
-
     <h1>BINGO</h1>
 
-    <div id="status">
-        Tap any box to place 1
-    </div>
+    <section id="multiplayerPanel" class="multiplayer-panel">
+        <div class="multiplayer-heading">
+            <strong>Multiplayer</strong>
+            <span id="connectionStatus" class="connection-status">Offline</span>
+        </div>
 
+        <label for="serverUrl">WebSocket server URL</label>
+        <input id="serverUrl" type="url"
+               placeholder="wss://your-domain/games/bingo"
+               autocomplete="url">
+
+        <label for="playerName">Your name</label>
+        <input id="playerName" type="text"
+               maxlength="24" placeholder="Enter your name"
+               autocomplete="nickname">
+
+        <div class="multiplayer-actions">
+            <button id="connectButton" type="button">Connect</button>
+        </div>
+
+        <div id="roomActions" class="room-actions hidden">
+            <button id="createRoomButton" type="button" disabled>Create Room</button>
+            <div class="join-room-row">
+                <input id="roomCodeInput" type="text"
+                       maxlength="6" placeholder="Room code"
+                       autocomplete="off">
+                <button id="joinRoomButton" type="button" disabled>Join</button>
+            </div>
+        </div>
+
+        <div id="roomInfo" class="room-info hidden">
+            <div>Room code: <strong id="roomCodeDisplay">------</strong></div>
+            <div id="hostStatus"></div>
+            <ul id="playerList"></ul>
+        </div>
+
+        <div id="multiplayerMessage" class="multiplayer-message"
+             role="status" aria-live="polite"></div>
+    </section>
+
+    <div id="status">Tap any box to place 1</div>
     <div id="board" class="board"></div>
+    <div id="currentNumber" class="current-number">-</div>
 
-    <div id="currentNumber" class="current-number">
-        -
-    </div>
-
-    <!-- Setup Buttons -->
     <div id="setupButtons" class="buttons">
-
-        <button id="undoButton">
-            Undo
-        </button>
-
-        <button id="startButton" disabled>
-            Start
-        </button>
-
+        <button id="undoButton">Undo</button>
+        <button id="startButton" disabled>Start</button>
     </div>
 
-    <!-- Game Button -->
     <div id="gameButtons" class="buttons hidden">
-
-        <button id="undoMoveButton">
-            Undo Move
-        </button>
-
-        <button id="resetGameButton" class="reset">
-            Reset Game
-        </button>
-
+        <button id="undoMoveButton">Undo Move</button>
+        <button id="resetGameButton" class="reset">Reset Game</button>
     </div>
 
     <div id="message"></div>
-
 </div>
 
+<script src="js/multiplayer.js"></script>
 <script src="js/scripts.js"></script>
-
 </body>
 </html>
