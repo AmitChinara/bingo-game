@@ -13,11 +13,11 @@
 <div class="app">
     <h1>BINGO</h1>
 
-    <section id="multiplayerPanel" class="multiplayer-panel">
-        <div class="multiplayer-heading">
+    <details id="multiplayerPanel" class="multiplayer-panel">
+        <summary class="multiplayer-heading">
             <strong>Multiplayer</strong>
             <span id="connectionStatus" class="connection-status">Offline</span>
-        </div>
+        </summary>
 
         <label for="serverUrl">WebSocket server URL</label>
         <input id="serverUrl" type="url"
@@ -51,7 +51,7 @@
 
         <div id="multiplayerMessage" class="multiplayer-message"
              role="status" aria-live="polite"></div>
-    </section>
+    </details>
 
     <div id="status">Tap any box to place 1</div>
     <div id="board" class="board"></div>
