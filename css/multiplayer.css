@@ -114,3 +114,23 @@
         height: 34px;
     }
 }
+
+
+.multiplayer-heading {
+    cursor: pointer;
+    list-style: none;
+}
+
+.multiplayer-heading::-webkit-details-marker {
+    display: none;
+}
+
+.multiplayer-heading::after {
+    content: "+";
+    margin-left: auto;
+    color: #bbb;
+}
+
+.multiplayer-panel[open] .multiplayer-heading::after {
+    content: "−";
+}
