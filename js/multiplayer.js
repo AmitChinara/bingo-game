@@ -1,133 +1,210 @@
 (() => {
-    const listeners = new Map();
+    const byId = id => document.getElementById(id);
 
-    let socket = null;
+    const elements = {
+        serverUrl: byId("serverUrl"),
+        playerName: byId("playerName"),
+        connectButton: byId("connectButton"),
+        connectionStatus: byId("connectionStatus"),
+        roomActions: byId("roomActions"),
+        createRoomButton: byId("createRoomButton"),
+        roomCodeInput: byId("roomCodeInput"),
+        joinRoomButton: byId("joinRoomButton"),
+        roomInfo: byId("roomInfo"),
+        roomCodeDisplay: byId("roomCodeDisplay"),
+        hostStatus: byId("hostStatus"),
+        playerList: byId("playerList"),
+        message: byId("multiplayerMessage")
+    };
 
-    function emit(eventName, payload) {
-        const callbacks = listeners.get(eventName);
+    let currentRoom = null;
+    let currentPlayerId = null;
 
-        if (!callbacks) {
+    function showMessage(message) {
+        elements.message.textContent = message;
+    }
+
+    function setConnectionStatus(connected) {
+        elements.connectionStatus.textContent =
+            connected ? "Connected" : "Offline";
+
+        elements.connectionStatus.classList.toggle("online", connected);
+        elements.roomActions.classList.toggle("hidden", !connected);
+        elements.createRoomButton.disabled = !connected;
+        elements.joinRoomButton.disabled = !connected;
+        elements.connectButton.disabled = connected;
+    }
+
+    function renderRoom(room) {
+        if (!room) return;
+
+        currentRoom = room;
+        elements.roomInfo.classList.remove("hidden");
+        elements.roomCodeDisplay.textContent = room.roomCode;
+
+        const isHost = room.hostPlayerId === currentPlayerId;
+        const host = room.players.find(
+            player => player.playerId === room.hostPlayerId
+        );
+
+        elements.hostStatus.textContent = isHost
+            ? "You are the host"
+            : "Host: " + (host?.username || "Unknown");
+
+        elements.playerList.replaceChildren();
+
+        for (const player of room.players) {
+            const item = document.createElement("li");
+            const hostLabel =
+                player.playerId === room.hostPlayerId ? " (Host)" : "";
+            const connectionLabel =
+                player.connected ? "" : " — reconnecting";
+
+            item.textContent =
+                player.username + hostLabel + connectionLabel;
+
+            elements.playerList.appendChild(item);
+        }
+    }
+
+    function validatePlayerName() {
+        const username = elements.playerName.value.trim();
+
+        if (!username) {
+            showMessage("Enter your name first.");
+            elements.playerName.focus();
+            return null;
+        }
+
+        return username;
+    }
+
+    function connect() {
+        const url = elements.serverUrl.value.trim();
+
+        if (!url) {
+            showMessage("Enter the WebSocket server URL.");
+            elements.serverUrl.focus();
             return;
         }
 
-        for (const callback of callbacks) {
-            callback(payload);
-        }
-    }
-
-    function on(eventName, callback) {
-        if (typeof callback !== "function") {
-            throw new TypeError("Callback must be a function");
+        if (!/^wss?:\/\//i.test(url)) {
+            showMessage("URL must start with ws:// or wss://");
+            return;
         }
 
-        if (!listeners.has(eventName)) {
-            listeners.set(eventName, new Set());
-        }
+        elements.connectButton.disabled = true;
+        showMessage("Connecting...");
 
-        listeners.get(eventName).add(callback);
-
-        return () => {
-            listeners.get(eventName)?.delete(callback);
-        };
-    }
-
-    function connect(url) {
-        if (typeof url !== "string" || !url.trim()) {
-            return Promise.reject(new Error("WebSocket URL is required"));
-        }
-
-        if (
-            socket &&
-            (socket.readyState === WebSocket.OPEN ||
-                socket.readyState === WebSocket.CONNECTING)
-        ) {
-            return Promise.reject(
-                new Error("A WebSocket connection is already active")
-            );
-        }
-
-        return new Promise((resolve, reject) => {
-            const nextSocket = new WebSocket(url);
-            socket = nextSocket;
-
-            nextSocket.addEventListener("open", () => {
-                emit("connected");
-                resolve();
-            }, { once: true });
-
-            nextSocket.addEventListener("message", event => {
-                let message;
-
-                try {
-                    message = JSON.parse(event.data);
-                } catch {
-                    emit("protocol_error", {
-                        message: "Server sent invalid JSON"
-                    });
-                    return;
-                }
-
-                if (
-                    !message ||
-                    typeof message.type !== "string"
-                ) {
-                    emit("protocol_error", {
-                        message: "Server sent an invalid message"
-                    });
-                    return;
-                }
-
-                emit(message.type, message.data ?? {});
+        BingoMultiplayer.connect(url)
+            .then(() => {
+                setConnectionStatus(true);
+                showMessage("Connected. Create a room or join one.");
+            })
+            .catch(error => {
+                setConnectionStatus(false);
+                showMessage(error.message);
             });
-
-            nextSocket.addEventListener("close", event => {
-                if (socket === nextSocket) {
-                    socket = null;
-                }
-
-                emit("disconnected", {
-                    code: event.code,
-                    reason: event.reason,
-                    wasClean: event.wasClean
-                });
-            });
-
-            nextSocket.addEventListener("error", () => {
-                emit("connection_error", {
-                    message: "WebSocket connection failed"
-                });
-
-                if (nextSocket.readyState !== WebSocket.OPEN) {
-                    reject(new Error("WebSocket connection failed"));
-                }
-            }, { once: true });
-        });
     }
 
-    function send(type, data = {}) {
-        if (!socket || socket.readyState !== WebSocket.OPEN) {
-            throw new Error("WebSocket is not connected");
-        }
+    function createRoom() {
+        const username = validatePlayerName();
+        if (!username) return;
 
-        socket.send(JSON.stringify({ type, data }));
-    }
-
-    function disconnect() {
-        if (socket) {
-            socket.close(1000, "Client disconnected");
-            socket = null;
+        try {
+            BingoMultiplayer.send("create_room", { username });
+            showMessage("Creating room...");
+        } catch (error) {
+            showMessage(error.message);
         }
     }
 
-    function isConnected() {
-        return Boolean(socket && socket.readyState === WebSocket.OPEN);
+    function joinRoom() {
+        const username = validatePlayerName();
+        if (!username) return;
+
+        const roomCode = elements.roomCodeInput.value.trim().toUpperCase();
+
+        if (!/^[A-HJ-NP-Z2-9]{6}$/.test(roomCode)) {
+            showMessage("Enter a valid 6-character room code.");
+            elements.roomCodeInput.focus();
+            return;
+        }
+
+        try {
+            BingoMultiplayer.send("join_room", { roomCode, username });
+            showMessage("Joining room...");
+        } catch (error) {
+            showMessage(error.message);
+        }
     }
 
-    window.BingoMultiplayer = Object.freeze({
-        connect,
-        send,
-        on,
-        disconnect,
-        isConnected
+    elements.connectButton.addEventListener("click", connect);
+    elements.createRoomButton.addEventListener("click", createRoom);
+    elements.joinRoomButton.addEventListener("click", joinRoom);
+
+    elements.roomCodeInput.addEventListener("input", () => {
+        elements.roomCodeInput.value =
+            elements.roomCodeInput.value.toUpperCase();
     });
+
+    BingoMultiplayer.on("connected", () => setConnectionStatus(true));
+
+    BingoMultiplayer.on("disconnected", () => {
+        setConnectionStatus(false);
+        showMessage("Disconnected from server.");
+    });
+
+    BingoMultiplayer.on("connection_error", event => {
+        setConnectionStatus(false);
+        showMessage(event.message || "Connection failed.");
+    });
+
+    BingoMultiplayer.on("protocol_error", event => {
+        showMessage(event.message || "Invalid server response.");
+    });
+
+    BingoMultiplayer.on("room_created", result => {
+        currentPlayerId = result.playerId;
+        renderRoom(result.room);
+        showMessage("Room created. Share the room code with players.");
+    });
+
+    BingoMultiplayer.on("room_joined", result => {
+        currentPlayerId = result.playerId;
+        renderRoom(result.room);
+        showMessage("You joined the room.");
+    });
+
+    BingoMultiplayer.on("player_joined", event => {
+        renderRoom(event.room);
+        showMessage(
+            (event.player?.username || "A player") + " joined the room."
+        );
+    });
+
+    BingoMultiplayer.on("player_reconnected", room => {
+        renderRoom(room);
+        showMessage("A player reconnected.");
+    });
+
+    BingoMultiplayer.on("player_disconnected", event => {
+        renderRoom(event.room);
+        showMessage("A player disconnected. Reconnect grace period started.");
+    });
+
+    BingoMultiplayer.on("host_changed", event => {
+        renderRoom(event.room);
+        showMessage(
+            event.host?.playerId === currentPlayerId
+                ? "You are now the host."
+                : (event.host?.username || "A player") + " is now the host."
+        );
+    });
+
+    BingoMultiplayer.on("error", event => {
+        showMessage(event.message || "Server error.");
+    });
+
+    setConnectionStatus(false);
 })();
