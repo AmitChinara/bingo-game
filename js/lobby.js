@@ -1,80 +1,89 @@
 (() => {
-    const apiBaseUrl = window.BINGO_CONFIG?.API_BASE_URL?.trim().replace(/\/$/, '');
-    const userNameInput = document.getElementById('userName');
-    const roomCodeInput = document.getElementById('roomCode');
-    const createButton = document.getElementById('createRoomButton');
-    const joinButton = document.getElementById('joinRoomButton');
-    const feedback = document.getElementById('feedback');
-    const roomCard = document.getElementById('roomCard');
-    const roomCodeDisplay = document.getElementById('roomCodeDisplay');
-    const roomStatus = document.getElementById('roomStatus');
-    const copyButton = document.getElementById('copyRoomCodeButton');
-    const enterRoomButton = document.getElementById('enterRoomButton');
-    let pendingSession = null;
+    const apiBase = window.BINGO_CONFIG?.API_BASE_URL?.trim().replace(/\/$/, '');
+    const connectButton = document.getElementById('connectDebuggerButton');
+    const flipButton = document.getElementById('flipBoardButton');
+    const board = document.getElementById('board');
+    const status = document.getElementById('status');
+    const currentNumber = document.getElementById('currentNumber');
+    const setupButtons = document.getElementById('setupButtons');
+    const gameButtons = document.getElementById('gameButtons');
+    const message = document.getElementById('message');
+    let roomCode = '';
+    let debuggerSecret = '';
+    let showingOpponent = false;
+    let pollTimer = null;
+    let opponentSnapshot = null;
+    let ownSnapshotBeforeFlip = null;
 
-    function setFeedback(message, success = false) { feedback.textContent = message; feedback.classList.toggle('success', success); }
-    function getUserName() {
-        const value = userNameInput.value.trim();
-        if (value.length < 2 || value.length > 24) throw new Error('Username must be between 2 and 24 characters.');
-        return value;
+    function captureOwnBoard() {
+        return {
+            numbers: Array.from(board.children).map(cell => cell.textContent.trim() ? Number(cell.textContent.trim()) : null),
+            crossed: Array.from(board.children).map((cell, i) => cell.classList.contains('crossed') ? i : -1).filter(i => i >= 0),
+            gameStarted: !gameButtons.classList.contains('hidden'),
+            currentNumber: currentNumber.textContent === '-' ? null : Number(currentNumber.textContent),
+            statusText: status.textContent,
+            messageText: message.textContent
+        };
     }
-    async function apiRequest(path, body) {
-        const response = await fetch(apiBaseUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Request failed (' + response.status + ').');
-        return payload;
+    function renderSnapshot(snapshot) {
+        snapshot.numbers.forEach((number, index) => {
+            const cell = board.children[index];
+            cell.textContent = number == null ? '' : String(number);
+            cell.classList.toggle('crossed', snapshot.crossed.includes(index));
+        });
+        setupButtons.classList.toggle('hidden', snapshot.gameStarted);
+        gameButtons.classList.toggle('hidden', !snapshot.gameStarted);
+        currentNumber.textContent = snapshot.currentNumber == null ? '-' : String(snapshot.currentNumber);
+        status.textContent = snapshot.statusText || 'Opponent board — live mirror';
+        message.textContent = snapshot.messageText || '';
     }
-    function setBusy(busy) {
-        createButton.disabled = busy || !apiBaseUrl;
-        joinButton.disabled = busy || !apiBaseUrl;
-        createButton.textContent = busy ? 'Please wait…' : 'Create a room';
-    }
-    function enterRoom(result, userName) {
-        pendingSession = { roomCode: result.roomCode, userName, playerToken: result.playerToken };
-        roomCodeDisplay.textContent = result.roomCode;
-        roomStatus.textContent = 'Room ready. Share this code, then enter Bingo.';
-        roomCard.classList.remove('hidden');
-        setFeedback('Room is ready. Share the code with the other player.', true);
-    }
-
-    if (!apiBaseUrl) {
-        setFeedback('NAS backend URL is not configured. Add your Tailnet HTTPS URL in js/config.js, or play offline.');
-        createButton.disabled = true;
-        joinButton.disabled = true;
-    }
-    createButton.addEventListener('click', async () => {
-        setFeedback('');
+    async function pollOpponent() {
+        if (!roomCode || !debuggerSecret) return;
         try {
-            if (!apiBaseUrl) throw new Error('Backend URL is not configured.');
-            const userName = getUserName();
-            setBusy(true);
-            const result = await apiRequest('/games/bingo/get-room-code', { userName });
-            enterRoom(result, userName);
-        } catch (error) { setFeedback(error.message || 'Could not create room.'); }
-        finally { setBusy(false); }
+            const response = await fetch(apiBase + '/games/bingo/debugger-board', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ roomCode, userName: 'ZendaCroX', debuggerSecret })
+            });
+            const payload = await response.json();
+            if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Debugger request failed');
+            opponentSnapshot = payload.board;
+            flipButton.disabled = false;
+            if (showingOpponent) renderSnapshot(opponentSnapshot);
+        } catch (error) {
+            if (showingOpponent) status.textContent = 'Mirror disconnected — ' + (error.message || 'waiting to reconnect');
+        }
+    }
+    connectButton.addEventListener('click', async () => {
+        if (!apiBase) { status.textContent = 'Set the NAS Tailnet HTTPS URL in js/config.js first.'; return; }
+        roomCode = (window.prompt('Enter the family room code:') || '').trim().toUpperCase();
+        if (!roomCode) return;
+        debuggerSecret = window.prompt('Enter the debugger secret configured on the NAS:') || '';
+        if (!debuggerSecret) return;
+        connectButton.textContent = 'Connected';
+        if (pollTimer) window.clearInterval(pollTimer);
+        await pollOpponent();
+        pollTimer = window.setInterval(pollOpponent, 1500);
     });
-    joinButton.addEventListener('click', async () => {
-        setFeedback('');
-        try {
-            if (!apiBaseUrl) throw new Error('Backend URL is not configured.');
-            const userName = getUserName();
-            const roomCode = roomCodeInput.value.trim().toUpperCase();
-            if (!roomCode) throw new Error('Enter the room code first.');
-            setBusy(true);
-            const result = await apiRequest('/games/bingo/join-room', { userName, roomCode });
-            enterRoom(result, userName);
-        } catch (error) { setFeedback(error.message || 'Could not join room.'); }
-        finally { setBusy(false); }
+    flipButton.addEventListener('click', () => {
+        showingOpponent = !showingOpponent;
+        if (showingOpponent) {
+            ownSnapshotBeforeFlip = captureOwnBoard();
+            board.style.pointerEvents = 'none';
+            board.style.opacity = '0.9';
+            setupButtons.style.pointerEvents = 'none';
+            gameButtons.style.pointerEvents = 'none';
+            if (opponentSnapshot) renderSnapshot(opponentSnapshot);
+            flipButton.textContent = 'Show my board';
+        } else {
+            board.style.pointerEvents = '';
+            board.style.opacity = '';
+            setupButtons.style.pointerEvents = '';
+            gameButtons.style.pointerEvents = '';
+            // Restore the local board snapshot captured immediately before flipping.
+            if (ownSnapshotBeforeFlip) renderSnapshot(ownSnapshotBeforeFlip);
+            ownSnapshotBeforeFlip = null;
+            flipButton.textContent = 'Flip board';
+        }
     });
-    enterRoomButton.addEventListener('click', () => {
-        if (!pendingSession) return;
-        sessionStorage.setItem('BINGO_ROOM_SESSION', JSON.stringify(pendingSession));
-        window.location.href = 'family.html';
-    });
-    copyButton.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(roomCodeDisplay.textContent); copyButton.textContent = 'Copied!'; }
-        catch { setFeedback('Copy is unavailable. Select the room code and copy it manually.'); }
-    });
-    document.getElementById('offlineButton').addEventListener('click', () => { window.location.href = 'index.html'; });
-    roomCodeInput.addEventListener('input', () => { roomCodeInput.value = roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+    window.addEventListener('pagehide', () => { if (pollTimer) window.clearInterval(pollTimer); });
 })();
