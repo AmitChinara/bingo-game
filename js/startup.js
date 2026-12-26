@@ -1,8 +1,7 @@
 (() => {
-    const startupMessage = document.getElementById('startupMessage');
     const startupStatus = document.getElementById('startupStatus');
     const onlineLobby = document.getElementById('onlineLobby');
-    const apiBaseUrl = window.BINGO_CONFIG?.API_BASE_URL?.trim().replace(/\\/$/, '');
+    const apiBaseUrl = window.BINGO_CONFIG?.API_BASE_URL?.trim().replace(/\/$/, '');
 
     function openOffline() {
         window.location.replace('offline.html');
