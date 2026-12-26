@@ -1,4 +1,5 @@
 (() => {
+    console.info('[BINGO FLOW] debugger.js entered');
     const apiBase = window.BINGO_CONFIG?.API_BASE_URL?.trim().replace(/\/$/, '');
     const connectButton = document.getElementById('connectDebuggerButton');
     const flipButton = document.getElementById('flipBoardButton');
@@ -15,6 +16,7 @@
     let pollTimer = null;
     let opponentSnapshot = null;
     let ownSnapshotBeforeFlip = null;
+    console.info('[BINGO FLOW] Debugger initialized:', { hasApiBase: Boolean(apiBase), hasRoomCode: Boolean(roomCode) });
 
     function captureOwnBoard() {
         return {
@@ -49,12 +51,15 @@
             if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Debugger request failed');
             opponentSnapshot = payload.board;
             flipButton.disabled = false;
+            console.info('[BINGO FLOW] Debugger mirror received an updated board snapshot');
             if (showingOpponent) renderSnapshot(opponentSnapshot);
         } catch (error) {
+            console.error('[BINGO FLOW] Debugger mirror poll failed:', error);
             if (showingOpponent) status.textContent = 'Mirror disconnected — ' + (error.message || 'waiting to reconnect');
         }
     }
     connectButton.addEventListener('click', async () => {
+        console.info('[BINGO FLOW] Debugger Connect room clicked');
         if (!apiBase) { status.textContent = 'Set the NAS Tailnet HTTPS URL in js/config.js first.'; return; }
         if (!roomCode) roomCode = (window.prompt('Enter the family room code:') || '').trim().toUpperCase();
         if (!roomCode) return;
@@ -64,9 +69,11 @@
         if (pollTimer) window.clearInterval(pollTimer);
         await pollOpponent();
         pollTimer = window.setInterval(pollOpponent, 1500);
+        console.info('[BINGO FLOW] Debugger polling started (1500 ms)');
     });
     flipButton.addEventListener('click', () => {
         showingOpponent = !showingOpponent;
+        console.info('[BINGO FLOW] Board flip:', showingOpponent ? 'showing opponent' : 'showing own board');
         if (showingOpponent) {
             ownSnapshotBeforeFlip = captureOwnBoard();
             board.style.pointerEvents = 'none';
@@ -80,11 +87,13 @@
             board.style.opacity = '';
             setupButtons.style.pointerEvents = '';
             gameButtons.style.pointerEvents = '';
-            // Restore the local board snapshot captured immediately before flipping.
             if (ownSnapshotBeforeFlip) renderSnapshot(ownSnapshotBeforeFlip);
             ownSnapshotBeforeFlip = null;
             flipButton.textContent = 'Flip board';
         }
     });
-    window.addEventListener('pagehide', () => { if (pollTimer) window.clearInterval(pollTimer); });
+    window.addEventListener('pagehide', () => {
+        console.info('[BINGO FLOW] Leaving debugger page; stopping polling');
+        if (pollTimer) window.clearInterval(pollTimer);
+    });
 })();
