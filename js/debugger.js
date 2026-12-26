@@ -5,6 +5,7 @@
     const flipButton = document.getElementById('flipBoardButton');
     const board = document.getElementById('board');
     const status = document.getElementById('status');
+    const feedNotice = document.getElementById('feedNotice');
     const currentNumber = document.getElementById('currentNumber');
     const setupButtons = document.getElementById('setupButtons');
     const gameButtons = document.getElementById('gameButtons');
@@ -20,6 +21,24 @@
     let ownSnapshotBeforeFlip = null;
 
     console.info('[BINGO FLOW] Debugger initialized:', { hasApiBase: Boolean(apiBase), hasRoomCode: Boolean(roomCode) });
+
+    function setFeedNotice(state, detail) {
+        if (!feedNotice) return;
+        const config = {
+            connecting: ['feed-connecting', 'FEED NOT CONNECTED', 'Connect to a room to check the opponent\'s live feed.'],
+            live: ['feed-live', 'LIVE FEED', 'Opponent is connected and board updates are arriving.'],
+            paused: ['feed-paused', 'FEED PAUSED', 'No board heartbeat received recently. The player may have left the game or lost Tailscale connection. Showing the last received board.'],
+            unavailable: ['feed-unavailable', 'FEED UNAVAILABLE', 'Cannot reach the live feed right now. Check the debugger connection, backend, and Tailscale. Showing the last received board if available.']
+        };
+        const [className, title, description] = config[state] || config.connecting;
+        feedNotice.className = 'feed-notice ' + className;
+        feedNotice.replaceChildren();
+        const heading = document.createElement('strong');
+        heading.textContent = title;
+        const body = document.createElement('span');
+        body.textContent = detail || description;
+        feedNotice.append(heading, body);
+    }
 
     function captureOwnBoard() {
         return {
@@ -64,10 +83,19 @@
 
             opponentSnapshot = payload.board;
             flipButton.disabled = false;
+            if (payload.feedStatus === 'paused') {
+                const seconds = Number.isFinite(payload.lastSeenSeconds) ? Math.max(1, Math.round(payload.lastSeenSeconds)) : null;
+                setFeedNotice('paused', seconds
+                    ? 'No board heartbeat for about ' + seconds + ' seconds. The player may have left the game or lost Tailscale connection. Showing the last received board.'
+                    : undefined);
+            } else {
+                setFeedNotice('live');
+            }
             if (showingOpponent) renderSnapshot(opponentSnapshot);
-            console.info('[BINGO FLOW] Latest opponent snapshot received:', opponentSnapshot.updatedAt || 'timestamp unavailable');
+            console.info('[BINGO FLOW] Latest opponent snapshot received:', opponentSnapshot.updatedAt || 'timestamp unavailable', payload.feedStatus || 'live');
         } catch (error) {
             console.warn('[BINGO FLOW] Debugger mirror poll failed:', error);
+            setFeedNotice('unavailable', 'Live feed request failed: ' + (error.message || 'waiting to reconnect') + '. Retrying automatically.');
             if (showingOpponent) status.textContent = 'Mirror disconnected — retrying: ' + (error.message || 'waiting to reconnect');
         } finally {
             polling = false;
@@ -88,6 +116,7 @@
         if (!debuggerSecret) return;
 
         connected = true;
+        setFeedNotice('connecting', 'Connecting to the room and checking the opponent feed...');
         connectButton.textContent = 'Reconnect';
         connectButton.disabled = false;
         if (pollTimer) window.clearTimeout(pollTimer);
@@ -119,6 +148,7 @@
     window.addEventListener('pagehide', () => {
         console.info('[BINGO FLOW] Leaving debugger page; stopping polling');
         connected = false;
+        setFeedNotice('unavailable', 'Debugger page closed; live feed polling has stopped.');
         if (pollTimer) window.clearTimeout(pollTimer);
     });
 })();
