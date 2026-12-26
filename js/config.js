@@ -1,10 +1,8 @@
 /*
- * Local Tailscale testing backend.
- * Frontend is served from this PC; phones on the same Tailnet can reach it
- * through the PC's Tailscale IPv4 address.
- * For NAS deployment, replace this with the NAS Tailscale Serve HTTPS URL.
+ * NAS Tailscale Serve backend.
+ * Frontend clients must be connected to the same Tailnet to reach this API.
  * Keep the trailing slash off. Public index.html does not load this config.
  */
 window.BINGO_CONFIG = Object.freeze({
-    API_BASE_URL: "http://100.71.28.86:6001"
+    API_BASE_URL: "https://sarba-nas.taile14d72.ts.net"
 });
