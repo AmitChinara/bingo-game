@@ -14,8 +14,11 @@
     let debuggerSecret = '';
     let showingOpponent = false;
     let pollTimer = null;
+    let polling = false;
+    let connected = false;
     let opponentSnapshot = null;
     let ownSnapshotBeforeFlip = null;
+
     console.info('[BINGO FLOW] Debugger initialized:', { hasApiBase: Boolean(apiBase), hasRoomCode: Boolean(roomCode) });
 
     function captureOwnBoard() {
@@ -28,49 +31,69 @@
             messageText: message.textContent
         };
     }
+
     function renderSnapshot(snapshot) {
+        if (!snapshot || !Array.isArray(snapshot.numbers) || snapshot.numbers.length !== 25) return;
         snapshot.numbers.forEach((number, index) => {
             const cell = board.children[index];
+            if (!cell) return;
             cell.textContent = number == null ? '' : String(number);
-            cell.classList.toggle('crossed', snapshot.crossed.includes(index));
+            cell.classList.toggle('crossed', Array.isArray(snapshot.crossed) && snapshot.crossed.includes(index));
         });
-        setupButtons.classList.toggle('hidden', snapshot.gameStarted);
+        setupButtons.classList.toggle('hidden', Boolean(snapshot.gameStarted));
         gameButtons.classList.toggle('hidden', !snapshot.gameStarted);
         currentNumber.textContent = snapshot.currentNumber == null ? '-' : String(snapshot.currentNumber);
         status.textContent = snapshot.statusText || 'Opponent board — live mirror';
         message.textContent = snapshot.messageText || '';
     }
+
     async function pollOpponent() {
-        if (!roomCode || !debuggerSecret) return;
+        if (!connected || polling || !roomCode || !debuggerSecret || !apiBase) return;
+        polling = true;
         try {
             const response = await fetch(apiBase + '/games/bingo/debugger-board', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                cache: 'no-store',
                 body: JSON.stringify({ roomCode, userName: 'ZendaCroX', debuggerSecret })
             });
             const payload = await response.json();
-            if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Debugger request failed');
+            if (!response.ok || payload.status !== 'success') {
+                throw new Error(payload.message || 'Debugger request failed');
+            }
+
             opponentSnapshot = payload.board;
             flipButton.disabled = false;
-            console.info('[BINGO FLOW] Debugger mirror received an updated board snapshot');
             if (showingOpponent) renderSnapshot(opponentSnapshot);
+            console.info('[BINGO FLOW] Latest opponent snapshot received:', opponentSnapshot.updatedAt || 'timestamp unavailable');
         } catch (error) {
-            console.error('[BINGO FLOW] Debugger mirror poll failed:', error);
-            if (showingOpponent) status.textContent = 'Mirror disconnected — ' + (error.message || 'waiting to reconnect');
+            console.warn('[BINGO FLOW] Debugger mirror poll failed:', error);
+            if (showingOpponent) status.textContent = 'Mirror disconnected — retrying: ' + (error.message || 'waiting to reconnect');
+        } finally {
+            polling = false;
+            // Schedule the next poll only after this one finishes: no overlapping requests.
+            if (connected) pollTimer = window.setTimeout(pollOpponent, 1500);
         }
     }
+
     connectButton.addEventListener('click', async () => {
         console.info('[BINGO FLOW] Debugger Connect room clicked');
-        if (!apiBase) { status.textContent = 'Set the NAS Tailnet HTTPS URL in js/config.js first.'; return; }
+        if (!apiBase) {
+            status.textContent = 'Set the NAS Tailnet HTTPS URL in js/config.js first.';
+            return;
+        }
         if (!roomCode) roomCode = (window.prompt('Enter the family room code:') || '').trim().toUpperCase();
         if (!roomCode) return;
         debuggerSecret = window.prompt('Enter the debugger secret configured on the NAS:') || '';
         if (!debuggerSecret) return;
+
+        connected = true;
         connectButton.textContent = 'Connected';
-        if (pollTimer) window.clearInterval(pollTimer);
+        connectButton.disabled = true;
+        if (pollTimer) window.clearTimeout(pollTimer);
         await pollOpponent();
-        pollTimer = window.setInterval(pollOpponent, 1500);
-        console.info('[BINGO FLOW] Debugger polling started (1500 ms)');
     });
+
     flipButton.addEventListener('click', () => {
         showingOpponent = !showingOpponent;
         console.info('[BINGO FLOW] Board flip:', showingOpponent ? 'showing opponent' : 'showing own board');
@@ -92,8 +115,10 @@
             flipButton.textContent = 'Flip board';
         }
     });
+
     window.addEventListener('pagehide', () => {
         console.info('[BINGO FLOW] Leaving debugger page; stopping polling');
-        if (pollTimer) window.clearInterval(pollTimer);
+        connected = false;
+        if (pollTimer) window.clearTimeout(pollTimer);
     });
 })();
