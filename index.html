@@ -2,65 +2,35 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport"
-          content="width=device-width,
-                   initial-scale=1.0,
-                   maximum-scale=1.0,
-                   user-scalable=no">
-
+          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#111111">
     <title>Bingo</title>
-
     <link rel="stylesheet" href="css/styles.css">
 </head>
-
 <body>
-
 <div class="app">
-
     <h1>BINGO</h1>
-
-    <div id="status">
-        Tap any box to place 1
-    </div>
-
+    <div id="status">Tap any box to place 1</div>
     <div id="board" class="board"></div>
+    <div id="currentNumber" class="current-number">-</div>
 
-    <div id="currentNumber" class="current-number">
-        -
-    </div>
-
-    <!-- Setup Buttons -->
     <div id="setupButtons" class="buttons">
-
-        <button id="undoButton">
-            Undo
-        </button>
-
-        <button id="startButton" disabled>
-            Start
-        </button>
-
+        <button id="undoButton">Undo</button>
+        <button id="startButton" disabled>Start</button>
     </div>
 
-    <!-- Game Button -->
     <div id="gameButtons" class="buttons hidden">
-
-        <button id="undoMoveButton">
-            Undo Move
-        </button>
-
-        <button id="resetGameButton" class="reset">
-            Reset Game
-        </button>
-
+        <button id="undoMoveButton">Undo Move</button>
+        <button id="resetGameButton" class="reset">Reset Game</button>
     </div>
 
     <div id="message"></div>
-
 </div>
 
+<!-- Configure the NAS URL in js/config.js. If it is unavailable, offline play stays unchanged. -->
+<script src="js/config.js"></script>
+<script src="js/backend-check.js"></script>
 <script src="js/scripts.js"></script>
-
 </body>
 </html>
