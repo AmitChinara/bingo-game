@@ -9,6 +9,8 @@
     const roomCodeDisplay = document.getElementById('roomCodeDisplay');
     const roomStatus = document.getElementById('roomStatus');
     const copyButton = document.getElementById('copyRoomCodeButton');
+    const enterRoomButton = document.getElementById('enterRoomButton');
+    let pendingSession = null;
 
     function setFeedback(message, success = false) { feedback.textContent = message; feedback.classList.toggle('success', success); }
     function getUserName() {
@@ -28,8 +30,11 @@
         createButton.textContent = busy ? 'Please wait…' : 'Create a room';
     }
     function enterRoom(result, userName) {
-        sessionStorage.setItem('BINGO_ROOM_SESSION', JSON.stringify({ roomCode: result.roomCode, userName, playerToken: result.playerToken }));
-        window.location.href = 'family.html';
+        pendingSession = { roomCode: result.roomCode, userName, playerToken: result.playerToken };
+        roomCodeDisplay.textContent = result.roomCode;
+        roomStatus.textContent = 'Room ready. Share this code, then enter Bingo.';
+        roomCard.classList.remove('hidden');
+        setFeedback('Room is ready. Share the code with the other player.', true);
     }
 
     if (!apiBaseUrl) {
@@ -60,6 +65,11 @@
             enterRoom(result, userName);
         } catch (error) { setFeedback(error.message || 'Could not join room.'); }
         finally { setBusy(false); }
+    });
+    enterRoomButton.addEventListener('click', () => {
+        if (!pendingSession) return;
+        sessionStorage.setItem('BINGO_ROOM_SESSION', JSON.stringify(pendingSession));
+        window.location.href = 'family.html';
     });
     copyButton.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(roomCodeDisplay.textContent); copyButton.textContent = 'Copied!'; }
