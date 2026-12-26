@@ -13,6 +13,7 @@
     let showingOpponent = false;
     let pollTimer = null;
     let opponentSnapshot = null;
+    let ownSnapshotBeforeFlip = null;
 
     function captureOwnBoard() {
         return {
@@ -65,17 +66,23 @@
     flipButton.addEventListener('click', () => {
         showingOpponent = !showingOpponent;
         if (showingOpponent) {
+            ownSnapshotBeforeFlip = captureOwnBoard();
             board.style.pointerEvents = 'none';
             board.style.opacity = '0.9';
+            setupButtons.style.pointerEvents = 'none';
+            gameButtons.style.pointerEvents = 'none';
             if (opponentSnapshot) renderSnapshot(opponentSnapshot);
             flipButton.textContent = 'Show my board';
         } else {
             board.style.pointerEvents = '';
             board.style.opacity = '';
-            // Restore the current local game, not a stale copy from before flipping.
-            const own = captureOwnBoard();
-            renderSnapshot(own);
-            status.textContent = own.gameStarted ? 'Tap any number to cross it' : 'Tap any box to place 1';
+            setupButtons.style.pointerEvents = '';
+            gameButtons.style.pointerEvents = '';
+            // Restore the local board snapshot captured immediately before flipping.
+            if (ownSnapshotBeforeFlip) renderSnapshot(ownSnapshotBeforeFlip);
+            const own = ownSnapshotBeforeFlip;
+            if (own) status.textContent = own.gameStarted ? 'Tap any number to cross it' : 'Tap any box to place 1';
+            ownSnapshotBeforeFlip = null;
             flipButton.textContent = 'Flip board';
         }
     });
