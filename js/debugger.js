@@ -88,8 +88,8 @@
         if (!debuggerSecret) return;
 
         connected = true;
-        connectButton.textContent = 'Connected';
-        connectButton.disabled = true;
+        connectButton.textContent = 'Reconnect';
+        connectButton.disabled = false;
         if (pollTimer) window.clearTimeout(pollTimer);
         await pollOpponent();
     });
