@@ -1,9 +1,7 @@
 /*
- * Set this to the public HTTPS base URL of your NAS backend.
- * Example: https://bingo-api.example.com
- *
- * Do not add /generic/health here; the health-check script adds the route.
- * Leave empty to keep the existing single-player game without a backend check.
+ * Set this to the NAS Tailscale Serve HTTPS URL (Tailnet-only; do not use Funnel).
+ * Example: https://your-nas-name.tailnet-name.ts.net
+ * Keep the trailing slash off. Public index.html does not load this config.
  */
 window.BINGO_CONFIG = Object.freeze({
     API_BASE_URL: ""
