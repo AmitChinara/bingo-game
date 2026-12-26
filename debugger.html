@@ -6,10 +6,22 @@
     <meta name="theme-color" content="#111111">
     <title>Bingo | Debugger</title>
     <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .feed-notice { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; padding: 12px 14px; border: 1px solid #777; border-radius: 10px; text-align: left; font-size: 14px; }
+        .feed-notice strong { font-size: 13px; letter-spacing: .04em; }
+        .feed-live { border-color: #238636; background: rgba(35,134,54,.14); }
+        .feed-paused { border-color: #d29922; background: rgba(210,153,34,.14); }
+        .feed-unavailable { border-color: #da3633; background: rgba(218,54,51,.14); }
+        .feed-connecting { border-color: #777; background: rgba(127,127,127,.12); }
+    </style>
 </head>
 <body>
 <div class="app">
     <h1>BINGO</h1>
+    <div id="feedNotice" class="feed-notice feed-connecting" role="status" aria-live="polite">
+        <strong>FEED NOT CONNECTED</strong>
+        <span>Connect to a room to check the opponent's live feed.</span>
+    </div>
     <div id="status">Tap any box to place 1</div>
     <div id="board" class="board"></div>
     <div id="currentNumber" class="current-number">-</div>
