@@ -1,8 +1,17 @@
 (() => {
+    console.info('[BINGO FLOW] family-sync.js entered');
     const apiBase = window.BINGO_CONFIG?.API_BASE_URL?.trim().replace(/\/$/, '');
     const session = JSON.parse(sessionStorage.getItem('BINGO_ROOM_SESSION') || 'null');
-    if (!apiBase || !session?.roomCode || !session?.playerToken) return;
+    if (!apiBase || !session?.roomCode || !session?.playerToken) {
+        console.warn('[BINGO FLOW] Board sync not started: missing API URL or room session', {
+            hasApiBase: Boolean(apiBase),
+            hasRoomCode: Boolean(session?.roomCode),
+            hasPlayerToken: Boolean(session?.playerToken)
+        });
+        return;
+    }
 
+    console.info('[BINGO FLOW] Board sync initialized for room:', session.roomCode);
     let active = true;
     let inFlight = false;
 
@@ -15,9 +24,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ roomCode: session.roomCode, playerToken: session.playerToken, board: snapshot })
             });
-            if (!response.ok) throw new Error('Board sync failed');
-        } catch (_) {
-            // Mirroring is best-effort. Local Bingo gameplay is never blocked.
+            if (!response.ok) throw new Error('Board sync failed with HTTP ' + response.status);
+        } catch (error) {
+            console.warn('[BINGO FLOW] Board mirror sync unavailable; local game continues:', error);
         } finally {
             inFlight = false;
         }
@@ -25,6 +34,7 @@
 
     window.addEventListener('bingo:board-updated', event => sendSnapshot(event.detail));
     window.addEventListener('online', () => {
+        console.info('[BINGO FLOW] Browser is online; requesting a fresh board snapshot');
         window.dispatchEvent(new CustomEvent('bingo:request-snapshot'));
     });
     window.addEventListener('bingo:request-snapshot', () => {
@@ -35,7 +45,10 @@
         sendSnapshot({ numbers, crossed, gameStarted: !document.getElementById('gameButtons').classList.contains('hidden'), currentNumber: document.getElementById('currentNumber').textContent === '-' ? null : Number(document.getElementById('currentNumber').textContent) });
     });
     const heartbeat = window.setInterval(() => window.dispatchEvent(new CustomEvent('bingo:request-snapshot')), 3000);
-    window.addEventListener('pagehide', () => { active = false; window.clearInterval(heartbeat); });
-    // Send the initial empty board, then each actual game-state change.
+    window.addEventListener('pagehide', () => {
+        console.info('[BINGO FLOW] Leaving family game page; stopping board sync');
+        active = false;
+        window.clearInterval(heartbeat);
+    });
     window.dispatchEvent(new CustomEvent('bingo:request-snapshot'));
 })();
