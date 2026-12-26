@@ -1,4 +1,3 @@
-console.info('[BINGO FLOW] Game scripts entered on:', window.location.pathname);
 const board = document.getElementById("board");
 const status = document.getElementById("status");
 const currentNumber = document.getElementById("currentNumber");
@@ -35,23 +34,6 @@ const bingoLetters = ["B", "I", "N", "G", "O"];
 
 // Completed Bingo lines
 let completedLines = new Set();
-
-
-
-
-// Publish a complete board snapshot for the optional room mirror.
-// The game itself never waits for or depends on this event.
-function publishBoardState() {
-    const snapshot = {
-        numbers: [...boardNumbers],
-        crossed: Array.from(board.children)
-            .map((box, index) => box.classList.contains("crossed") ? index : -1)
-            .filter(index => index >= 0),
-        gameStarted,
-        currentNumber: currentNumber.textContent === "-" ? null : Number(currentNumber.textContent)
-    };
-    window.dispatchEvent(new CustomEvent("bingo:board-updated", { detail: snapshot }));
-}
 
 
 // ====================================
@@ -136,7 +118,6 @@ function placeNumber(index) {
         status.textContent =
             `Tap a box to place ${nextNumber}`;
     }
-    publishBoardState();
 }
 
 
@@ -180,7 +161,6 @@ undoButton.addEventListener("click", () => {
 
     status.textContent =
         `Tap a box to place ${nextNumber}`;
-    publishBoardState();
 });
 
 
@@ -228,7 +208,6 @@ startButton.addEventListener("click", () => {
     currentNumber.textContent = "-";
 
     message.textContent = "";
-    publishBoardState();
 });
 
 
@@ -277,7 +256,6 @@ function crossNumber(index) {
 
     // Check Bingo
     checkLines();
-    publishBoardState();
 }
 
 
@@ -338,7 +316,6 @@ undoMoveButton.addEventListener("click", () => {
     // Disable if no moves remain
     undoMoveButton.disabled =
         moveHistory.length === 0;
-    publishBoardState();
 });
 
 
@@ -565,5 +542,4 @@ resetGameButton.addEventListener("click", () => {
     startButton.disabled = true;
 
     undoMoveButton.disabled = true;
-    publishBoardState();
 });
