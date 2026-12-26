@@ -5,7 +5,6 @@
 
     let active = true;
     let inFlight = false;
-    let retryDelay = 1500;
 
     async function sendSnapshot(snapshot) {
         if (!active || inFlight) return;
@@ -17,10 +16,8 @@
                 body: JSON.stringify({ roomCode: session.roomCode, playerToken: session.playerToken, board: snapshot })
             });
             if (!response.ok) throw new Error('Board sync failed');
-            retryDelay = 1500;
         } catch (_) {
             // Mirroring is best-effort. Local Bingo gameplay is never blocked.
-            retryDelay = Math.min(retryDelay * 2, 15000);
         } finally {
             inFlight = false;
         }
