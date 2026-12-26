@@ -1,3 +1,4 @@
+console.info('[BINGO FLOW] Game scripts entered on:', window.location.pathname);
 const board = document.getElementById("board");
 const status = document.getElementById("status");
 const currentNumber = document.getElementById("currentNumber");
