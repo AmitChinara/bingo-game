@@ -4,11 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#10131d">
-    <title>Bingo | Online Lobby</title>
+    <title>Bingo | Starting</title>
     <link rel="stylesheet" href="css/lobby.css">
+    <style>
+        .startup-status {
+            min-height: 100vh;
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            gap: 12px;
+            padding: 24px;
+            color: #f4f5f8;
+            text-align: center;
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+        .startup-status p { margin: 0; opacity: .75; }
+        .startup-status h1 { margin: 0; }
+    </style>
 </head>
 <body>
-    <main class="lobby-shell">
+    <main id="startupStatus" class="startup-status" role="status" aria-live="polite">
+        <h1>BINGO</h1>
+        <p id="startupMessage">Checking game server…</p>
+    </main>
+
+    <main id="onlineLobby" class="lobby-shell" hidden>
         <header class="brand">
             <div class="brand-mark">B</div>
             <div>
@@ -58,7 +78,8 @@
             <span>Online rooms are temporary while the server is running.</span>
         </footer>
     </main>
+
     <script src="js/config.js"></script>
-    <script src="js/lobby.js"></script>
+    <script src="js/startup.js"></script>
 </body>
 </html>
