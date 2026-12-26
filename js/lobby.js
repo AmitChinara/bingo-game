@@ -112,7 +112,7 @@
     });
 
     offlineButton.addEventListener('click', () => {
-        window.location.href = 'index.html';
+        window.location.href = 'offline.html';
     });
 
     roomCodeInput.addEventListener('input', () => {
