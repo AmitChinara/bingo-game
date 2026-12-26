@@ -48,7 +48,9 @@ function publishBoardState() {
             .map((box, index) => box.classList.contains("crossed") ? index : -1)
             .filter(index => index >= 0),
         gameStarted,
-        currentNumber: currentNumber.textContent === "-" ? null : Number(currentNumber.textContent)
+        currentNumber: currentNumber.textContent === "-" ? null : Number(currentNumber.textContent),
+        statusText: status.textContent,
+        messageText: message.textContent
     };
     window.dispatchEvent(new CustomEvent("bingo:board-updated", { detail: snapshot }));
 }
