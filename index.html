@@ -2,65 +2,85 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width,
-                   initial-scale=1.0,
-                   maximum-scale=1.0,
-                   user-scalable=no">
-
-    <title>Bingo</title>
-
-    <link rel="stylesheet" href="css/styles.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10131d">
+    <title>Bingo | Starting</title>
+    <link rel="stylesheet" href="css/lobby.css">
+    <style>
+        .startup-status {
+            min-height: 100vh;
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            gap: 12px;
+            padding: 24px;
+            color: #f4f5f8;
+            text-align: center;
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+        .startup-status p { margin: 0; opacity: .75; }
+        .startup-status[hidden] { display: none; }
+        .startup-status h1 { margin: 0; }
+    </style>
 </head>
-
 <body>
+    <main id="startupStatus" class="startup-status" role="status" aria-live="polite">
+        <h1>BINGO</h1>
+        <p id="startupMessage">Checking game server…</p>
+    </main>
 
-<div class="app">
+    <main id="onlineLobby" class="lobby-shell" hidden>
+        <header class="brand">
+            <div class="brand-mark">B</div>
+            <div>
+                <p class="eyebrow">BINGO MULTIPLAYER</p>
+                <h1>Game lobby<span>.</span></h1>
+            </div>
+        </header>
 
-    <h1>BINGO</h1>
+        <section class="welcome-card">
+            <p class="eyebrow">LET'S PLAY</p>
+            <h2>One board. Two players.</h2>
+            <p class="intro">Choose a username, create a room for a friend, or join with a room code.</p>
 
-    <div id="status">
-        Tap any box to place 1
-    </div>
+            <form id="identityForm" class="identity-form">
+                <label for="userName">Your username</label>
+                <input id="userName" name="userName" type="text"
+                       maxlength="24" autocomplete="nickname"
+                       placeholder="Enter a username" required>
+                <p class="hint">2–24 characters. Your friend will see this name.</p>
+            </form>
 
-    <div id="board" class="board"></div>
+            <div class="actions">
+                <button id="createRoomButton" class="primary" type="button">Create a room</button>
+                <div class="separator"><span>OR JOIN A FRIEND</span></div>
+                <div class="join-row">
+                    <input id="roomCode" type="text" maxlength="8"
+                           autocomplete="off" placeholder="ROOM CODE"
+                           aria-label="Room code">
+                    <button id="joinRoomButton" class="secondary" type="button">Join</button>
+                </div>
+            </div>
 
-    <div id="currentNumber" class="current-number">
-        -
-    </div>
+            <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+        </section>
 
-    <!-- Setup Buttons -->
-    <div id="setupButtons" class="buttons">
+        <section id="roomCard" class="room-card hidden" aria-live="polite">
+            <p class="eyebrow">YOUR ROOM IS READY</p>
+            <h2>Share this code</h2>
+            <div id="roomCodeDisplay" class="room-code">------</div>
+            <p id="roomStatus" class="room-status">Waiting for your friend to join.</p>
+            <button id="copyRoomCodeButton" class="secondary copy-button" type="button">Copy room code</button>
+            <button id="enterRoomButton" class="primary copy-button" type="button">Enter Bingo</button>
+        </section>
 
-        <button id="undoButton">
-            Undo
-        </button>
+        <footer>
+            <button id="offlineButton" class="text-button" type="button">Play offline instead</button>
+            <span>Online rooms are temporary while the server is running.</span>
+        </footer>
+    </main>
 
-        <button id="startButton" disabled>
-            Start
-        </button>
-
-    </div>
-
-    <!-- Game Button -->
-    <div id="gameButtons" class="buttons hidden">
-
-        <button id="undoMoveButton">
-            Undo Move
-        </button>
-
-        <button id="resetGameButton" class="reset">
-            Reset Game
-        </button>
-
-    </div>
-
-    <div id="message"></div>
-
-</div>
-
-<script src="js/scripts.js"></script>
-
+    <script src="js/config.js"></script>
+    <script src="js/startup.js"></script>
 </body>
 </html>
