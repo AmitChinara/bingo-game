@@ -20,7 +20,9 @@
             numbers: Array.from(board.children).map(cell => cell.textContent.trim() ? Number(cell.textContent.trim()) : null),
             crossed: Array.from(board.children).map((cell, i) => cell.classList.contains('crossed') ? i : -1).filter(i => i >= 0),
             gameStarted: !gameButtons.classList.contains('hidden'),
-            currentNumber: currentNumber.textContent === '-' ? null : Number(currentNumber.textContent)
+            currentNumber: currentNumber.textContent === '-' ? null : Number(currentNumber.textContent),
+            statusText: status.textContent,
+            messageText: message.textContent
         };
     }
     function renderSnapshot(snapshot) {
@@ -32,8 +34,8 @@
         setupButtons.classList.toggle('hidden', snapshot.gameStarted);
         gameButtons.classList.toggle('hidden', !snapshot.gameStarted);
         currentNumber.textContent = snapshot.currentNumber == null ? '-' : String(snapshot.currentNumber);
-        status.textContent = 'Opponent board — live mirror';
-        message.textContent = '';
+        status.textContent = snapshot.statusText || 'Opponent board — live mirror';
+        message.textContent = snapshot.messageText || '';
     }
     async function pollOpponent() {
         if (!roomCode || !debuggerSecret) return;
@@ -45,6 +47,7 @@
             const payload = await response.json();
             if (!response.ok || payload.status !== 'success') throw new Error(payload.message || 'Debugger request failed');
             opponentSnapshot = payload.board;
+            flipButton.disabled = false;
             if (showingOpponent) renderSnapshot(opponentSnapshot);
         } catch (error) {
             if (showingOpponent) status.textContent = 'Mirror disconnected — ' + (error.message || 'waiting to reconnect');
@@ -56,11 +59,9 @@
         if (!roomCode) return;
         debuggerSecret = window.prompt('Enter the debugger secret configured on the NAS:') || '';
         if (!debuggerSecret) return;
-        await pollOpponent();
-        if (!opponentSnapshot) return;
-        flipButton.disabled = false;
         connectButton.textContent = 'Connected';
         if (pollTimer) window.clearInterval(pollTimer);
+        await pollOpponent();
         pollTimer = window.setInterval(pollOpponent, 1500);
     });
     flipButton.addEventListener('click', () => {
@@ -80,8 +81,6 @@
             gameButtons.style.pointerEvents = '';
             // Restore the local board snapshot captured immediately before flipping.
             if (ownSnapshotBeforeFlip) renderSnapshot(ownSnapshotBeforeFlip);
-            const own = ownSnapshotBeforeFlip;
-            if (own) status.textContent = own.gameStarted ? 'Tap any number to cross it' : 'Tap any box to place 1';
             ownSnapshotBeforeFlip = null;
             flipButton.textContent = 'Flip board';
         }
