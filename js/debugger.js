@@ -8,7 +8,8 @@
     const setupButtons = document.getElementById('setupButtons');
     const gameButtons = document.getElementById('gameButtons');
     const message = document.getElementById('message');
-    let roomCode = '';
+    const roomSession = JSON.parse(sessionStorage.getItem('BINGO_ROOM_SESSION') || 'null');
+    let roomCode = roomSession?.userName?.toLowerCase() === 'zendacrox' ? roomSession.roomCode : '';
     let debuggerSecret = '';
     let showingOpponent = false;
     let pollTimer = null;
@@ -55,7 +56,7 @@
     }
     connectButton.addEventListener('click', async () => {
         if (!apiBase) { status.textContent = 'Set the NAS Tailnet HTTPS URL in js/config.js first.'; return; }
-        roomCode = (window.prompt('Enter the family room code:') || '').trim().toUpperCase();
+        if (!roomCode) roomCode = (window.prompt('Enter the family room code:') || '').trim().toUpperCase();
         if (!roomCode) return;
         debuggerSecret = window.prompt('Enter the debugger secret configured on the NAS:') || '';
         if (!debuggerSecret) return;
